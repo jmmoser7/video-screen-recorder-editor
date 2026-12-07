@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; media-src 'self' file:; style-src 'self' 'unsafe-inline'; script-src 'self'"><title>Framebox</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<aside>
+  <div class="brand"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><g fill="none" stroke="#fff" stroke-width="1.2"><circle cx="12" cy="12" r="6"/><path d="M12 3v5m0 8v5M3 12h5m8 0h5"/></g></svg>Framebox</div>
+  <button id="draw" class="primary"><span>⌗</span> Draw frame <kbd>D</kbd></button>
+  <div class="ratios" role="group" aria-label="Aspect ratio">
+    <button data-ratio="0" class="selected">Free</button>
+    <button data-ratio="1">1:1</button>
+    <button data-ratio="0.5625">9:16</button>
+    <button data-ratio="0.6470588235294118">11:17</button>
+    <button data-ratio="1.7777777777777777">16:9</button>
+  </div>
+  <div id="frame-info" class="frame-info"><span class="status-dot"></span><span>No frame selected</span></div>
+  <button id="record" class="record" disabled><span class="record-dot"></span><span id="record-label">Start recording</span><kbd id="record-shortcut">Enter</kbd></button>
+  <p id="record-help" class="sr-only" aria-live="polite">Draw a box on any monitor to begin.</p>
+  <section class="saved-region-panel" aria-label="Saved screen regions">
+    <div class="saved-region-heading">Saved regions<span id="saved-region-count">0</span></div>
+    <div id="saved-regions"></div>
+    <p id="no-saved-regions" class="muted small">New frames are saved here.</p>
+  </section>
+  <div class="sidebar-bottom"><button id="folder">Open recordings folder ↗</button><p>MP4 · 30 fps</p></div>
+</aside>
+<main>
+ <section id="library">
+  <header><h1>Recordings <span id="count">0</span></h1><span class="header-note">Hover to scrub · Double-click to edit</span></header>
+  <div id="cards" class="cards"></div>
+  <div id="empty"><p>Drop videos here or draw a frame</p><button id="empty-draw">Draw frame</button></div>
+  <footer><span>Local recordings</span><span>Esc · Close frame / save recording</span></footer>
+ </section>
+ <section id="editor" hidden>
+  <header class="editor-header"><button id="back" class="quiet">← &nbsp; All recordings</button><span id="edit-title"></span><button id="save-copy" title="Save edits as a new recording, keeping the original">Save as copy</button><button id="save" class="primary">Save changes <kbd>Ctrl S</kbd></button></header>
+  <div class="preview"><video id="player" playsinline preload="metadata"></video><button id="big-play" aria-label="Play video">▶</button></div>
+  <div class="transport"><button id="play" title="Play / pause (Space)">▶</button><span id="time">00:00.0</span><span class="slash">/</span><span id="duration">00:00.0</span><label class="speed-control">Speed <select id="speed" aria-label="Video speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select></label><span id="output-duration"></span><button id="sound" class="quiet" title="Toggle source audio">Sound on</button></div>
+  <div class="timeline-panel">
+   <div class="timeline-toolbar"><div class="tool-group"><button id="select-tool" class="active" title="Scrub (V)">↖ <span>Scrub</span><kbd>V</kbd></button><button id="cut-tool" title="Drag over time to remove it (W)">▱ <span>Whiteout</span><kbd>W</kbd></button><button id="bunch-tool" title="Bunch (B): highlight time, Alt-drag an edge to stretch, right-click for the curve">⇥ <span>Bunch</span><kbd>B</kbd></button></div><button id="undo" class="quiet" title="Undo (Ctrl Z)">↶ Undo</button><button id="reset" class="quiet">Reset edits</button><span class="spacer"></span><button id="zoom-out" title="Zoom out">−</button><span id="zoom-label">1×</span><button id="zoom-in" title="Zoom in">+</button><button id="fit" class="quiet" title="Normalize timeline to fill the bar">Normalize</button></div>
+   <canvas id="timeline" height="172" aria-label="Video timeline: trim endpoints, whiteout sections, or bunch time with Alt-drag" tabindex="0"></canvas>
+   <div class="overview"><div id="overview-window"></div></div>
+   <div class="timeline-bottom"><span id="edit-summary">Drag the end handles to trim.</span><span>Right-drag / scroll to pan <b>·</b> Ctrl + scroll to zoom <b>·</b> Double-click to normalize</span></div>
+  </div>
+ </section>
+</main>
+<div id="toast" role="status" hidden></div>
+<div id="recording-menu" role="menu" aria-label="Recording actions" hidden><button id="copy-recording" role="menuitem" title="Copy the video file for pasting into another app">Copy to clipboard</button><button id="delete-recording" role="menuitem">Delete recording…</button></div>
+<dialog id="delete-dialog"><h2>Delete recording?</h2><p id="delete-name"></p><p>The video will be removed from your recordings folder and moved to the Recycle Bin.</p><div><button id="cancel-delete">Cancel</button><button id="confirm-delete">Delete recording</button></div></dialog>
+<dialog id="discard-dialog"><h2>Leave these edits?</h2><p>Your recording hasn't changed yet.</p><div><button id="keep-editing">Keep editing</button><button id="discard" class="primary">Discard edits</button></div></dialog>
+<dialog id="bunch-dialog" aria-labelledby="bunch-title">
+ <header><h2 id="bunch-title">Bunch · Graph mapper</h2><button id="bunch-close" class="quiet" aria-label="Close graph mapper">×</button></header>
+ <div class="bunch-presets"><button id="curve-linear">Linear</button><button id="curve-ease">Ease in / out</button><span id="bunch-rate"></span></div>
+ <svg id="bunch-graph" viewBox="0 0 340 310" aria-label="Bézier time graph. Drag the two handles to shape easing.">
+  <path class="graph-grid" d="M40 20H320V270H40Z M110 20V270 M180 20V270 M250 20V270 M40 82.5H320 M40 145H320 M40 207.5H320"/>
+  <path class="graph-diagonal" d="M40 270L320 20"/>
+  <path id="realtime-guides"><title>1× real-time tangent guides</title></path><path id="curve-guides"/><path id="curve-path"/>
+  <circle class="graph-end" cx="40" cy="270" r="3"/><circle class="graph-end" cx="320" cy="20" r="3"/>
+  <circle id="curve-handle-0" class="curve-handle" r="7" tabindex="0" role="button" aria-label="Start Bézier handle, arrow keys adjust"/>
+  <circle id="curve-handle-1" class="curve-handle" r="7" tabindex="0" role="button" aria-label="End Bézier handle, arrow keys adjust"/>
+  <text x="180" y="299" text-anchor="middle">Output time →</text><text transform="translate(13 145) rotate(-90)" text-anchor="middle">Source progress →</text>
+ </svg>
+ <label class="bunch-duration">Output duration <input id="bunch-duration" type="number" step="0.01" required> s <span id="bunch-source-duration"></span></label>
+ <p class="bunch-help">Handles snap to 1× guides. Alt-drag to release.</p>
+ <div class="bunch-actions"><button id="bunch-remove">Remove range</button><span class="spacer"></span><button id="bunch-cancel">Cancel</button><button id="bunch-apply" class="primary">Apply</button></div>
+</dialog>
+<script src="model.js"></script><script src="renderer.js"></script><script src="bunch-editor.js"></script>
+</body></html>

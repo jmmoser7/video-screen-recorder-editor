@@ -1,0 +1,53 @@
+{
+  "revision": "approved-sidebar-1",
+  "agreement": "User approved the generated image with 'cool make it like that'.",
+  "reference": {
+    "file": "approved-reference.png",
+    "sha256": "0903CDFDADBB11960C42B2C1AD5D0B0826C57D1AA32FC7940922DE4C546BA7E3",
+    "imagePixels": [724, 2172],
+    "sidebarBoundsPixels": [0, 0, 675, 2172],
+    "scaleToLogical": 0.355556,
+    "measurementUncertaintyPixels": 3
+  },
+  "units": "CSS pixels",
+  "parameters": {
+    "sidebarWidth": 240,
+    "sidebarInset": 12,
+    "sidebarHeaderHeight": 32,
+    "sidebarControlHeight": 30,
+    "aspectRowHeight": 28,
+    "regionRowHeight": 66,
+    "regionPreviewWidth": 78,
+    "regionPreviewHeight": 54
+  },
+  "implementation": {
+    "geometryOwner": "style.css :root sidebar variables",
+    "structure": "index.html sidebar",
+    "savedRegionRendering": "renderer.js renderSavedRegions",
+    "behavior": "Existing capture, region recall, deletion and keyboard handlers"
+  },
+  "constraints": [
+    "Five aspect ratios occupy one equal-width segmented row.",
+    "Saved-region preview and identifying text occupy one row.",
+    "The saved-region list fills space between capture controls and folder footer.",
+    "Only the region list scrolls; capture controls and footer remain visible.",
+    "Monitor diagrams preserve their measured proportions and real saved-region positions."
+  ],
+  "acceptedAdaptations": [
+    "The approved image's example records are replaced with real saved regions.",
+    "Selected tint follows hover instead of marking a region selected when no frame is active.",
+    "The list expands with window height rather than retaining the image's unused bottom space."
+  ],
+  "validation": {
+    "status": "passed",
+    "productionCaptureMethod": "Playwright against the native Electron application with isolated fixture data",
+    "captures": ["empty.png", "populated.png", "minimum-height.png"],
+    "measuredSidebarWidth": 240,
+    "measuredRowHeight": 66,
+    "sixRowsVisibleAtContentHeight": 801,
+    "footerVisibleAtContentHeight": 561,
+    "widthTolerance": 1,
+    "rowHeightTolerance": 1,
+    "states": ["empty", "one region", "six regions", "overflow", "long dimensions", "minimum window height"]
+  }
+}

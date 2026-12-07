@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>Recording frame</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; font: 11px 'Segoe UI', sans-serif; user-select: none; }
+    #outline { position: absolute; border: 1px solid #1f6fb2; pointer-events: none; }
+    body[data-status="recording"] #outline { border-color: #ac4949; }
+    body[data-status="paused"] #outline { border-color: #878e96; }
+    button { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0; background: #f8f9fb; border: 1px solid #c7cdd4; color: #1b1e22; border-radius: 3px; font: inherit; cursor: pointer; }
+    button:hover { background: #e8edf1; }
+    button:focus-visible { outline: 1px solid #1f6fb2; outline-offset: -3px; }
+    button:disabled { cursor: default; color: #878e96; }
+    #controls { position: absolute; display: flex; }
+    #toggle { width: 132px; height: 28px; border-radius: 3px 0 0 3px; }
+    #options { width: 24px; height: 28px; border-left: 0; border-radius: 0 3px 3px 0; }
+    #close { position: absolute; font-size: 17px; line-height: 18px; }
+    #symbol { width: 14px; font-size: 13px; }
+    #label { font-size: 10px; font-variant-numeric: tabular-nums; min-width: 65px; }
+    body[data-status="recording"] #symbol { color: #9b1c1c; }
+    #menu { position: absolute; padding: 2px; background: #fff; border: 1px solid #c7cdd4; border-radius: 3px; }
+    #menu button { width: 100%; height: 30px; border: 0; justify-content: flex-start; padding: 0 9px; background: #fff; }
+    #menu button:hover { background: #eef0f2; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body data-status="ready">
+  <div id="outline"></div>
+  <div id="controls">
+    <button id="toggle" aria-label="Start recording"><span id="symbol">▶</span><span id="label">Record</span></button>
+    <button id="options" aria-label="Recording options" aria-expanded="false">▾</button>
+  </div>
+  <div id="menu" role="menu" hidden>
+    <button id="continue" role="menuitem">Continue recording</button>
+    <button id="new-recording" role="menuitem">New recording</button>
+  </div>
+  <button id="close" aria-label="Close frame" title="Close frame (Esc)">×</button>
+  <script src="frame.js"></script>
+</body>
+</html>
