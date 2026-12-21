@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e1013">
+  <meta name="description" content="Download Framebox for Windows. Record an area of your screen, cut pauses and speed up all or part of a video up to 60×.">
+  <meta property="og:title" content="Framebox — Screen recorder and video editor">
+  <meta property="og:description" content="Record a region. Trim your clip. Speed up a section up to 60×. Available for Windows x64.">
+  <meta property="og:image" content="https://jmmoser7.github.io/video-screen-recorder-editor/assets/share.jpg">
+  <title>Framebox — Screen recorder and video editor for Windows</title>
+  <link rel="icon" href="assets/framebox.ico">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="site.js"></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <header class="page header">
+    <a href="./" class="brand"><img src="assets/framebox.ico" width="34" height="34" alt="">Framebox</a>
+    <nav aria-label="Main navigation">
+      <a href="#download">Download</a>
+      <a href="#guide">Quick guide</a>
+      <a href="https://github.com/jmmoser7/video-screen-recorder-editor/issues/new">Feedback <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="page hero" aria-labelledby="headline">
+      <div class="intro">
+        <p class="label"><i></i>Screen recorder &amp; video editor</p>
+        <h1 id="headline">Record a clip.<br><span>Set the pace.</span></h1>
+        <p class="lead">Record any part of your screen. Trim the clip or speed up a section by up to 60×.</p>
+        <div class="actions">
+          <a class="button" href="https://github.com/jmmoser7/video-screen-recorder-editor/releases/latest/download/Framebox-Setup.exe">
+            <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>
+            Download for Windows
+          </a>
+          <a href="https://github.com/jmmoser7/video-screen-recorder-editor/releases/latest/download/Framebox-Portable.zip" class="link">Portable ZIP <span aria-hidden="true">↗</span></a>
+        </div>
+        <p class="micro">Windows x64 <b>·</b> Local files <b>·</b> No account required</p>
+      </div>
+      <figure class="sample" aria-label="Interactive sample clip of a spinning stack of shapes">
+        <div class="capture">
+          <video id="sample" muted loop playsinline preload="metadata" poster="assets/study.webp" src="assets/study.mp4" aria-label="A rotating stack of colorful shapes"></video>
+          <i></i><i></i><i></i><i></i>
+        </div>
+        <div class="transport" hidden>
+          <button type="button" class="play" aria-controls="sample" aria-label="Play sample">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="start" d="M6 3l15 9L6 21z"/><path class="pause" d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg>
+          </button>
+          <div class="timeline"><input type="range" min="0" max="16" step="0.01" value="0" aria-label="Seek in sample clip"></div>
+          <select id="speed" aria-label="Sample playback speed">
+            <option value="0.5">0.5×</option><option selected value="1">1×</option>
+            <option value="2">2×</option><option value="4">4×</option><option value="8">8×</option>
+          </select>
+        </div>
+      </figure>
+    </section>
+
+    <section class="page showcase" aria-labelledby="gallery-title" aria-roledescription="carousel">
+      <div class="gallery-head">
+        <h2 id="gallery-title">See Framebox in action.</h2>
+        <div class="arrows" hidden>
+          <button type="button" aria-label="Previous preview" data-step="-1">←</button>
+          <button type="button" aria-label="Next preview" data-step="1">→</button>
+        </div>
+      </div>
+      <div class="deck" tabindex="0" aria-label="App previews. Use left and right arrow keys to switch.">
+        <figure data-title="Trim a clip and skip a pause">
+          <video muted playsinline loop controls preload="none" src="assets/editor.mp4" poster="assets/editor.webp" aria-label="In the Framebox editor the playhead skips a cut and speeds up through a selected range."></video>
+        </figure>
+        <figure data-title="Adjust the speed of a section">
+          <a href="assets/graph.webp" aria-label="View the full-size graph editor"><img src="assets/graph.webp" alt="A selected clip section with speed and duration controls and an adjustable timing curve." width="1920" height="1200"></a>
+        </figure>
+        <figure data-title="Browse your local recordings">
+          <a href="assets/library.webp" aria-label="View the full-size recording library"><img src="assets/library.webp" alt="The Framebox library with video thumbnails, saved regions and a Draw frame button." width="1920" height="1200"></a>
+        </figure>
+      </div>
+      <div class="caption" role="status"></div>
+      <div class="features">
+        <article><span>01</span><h3>Choose the frame.</h3><p>Drag to capture a region or choose a preset aspect ratio. Reuse the same frame for the next take.</p></article>
+        <article><span>02</span><h3>Cut the pauses.</h3><p>Trim the ends or mark a section to skip. Preview the result and save a copy to keep your original.</p></article>
+        <article><span>03</span><h3>Make a minute a second.</h3><p>Speed up a long wait to 60×. Keep the rest in real time or ease into a new speed with the graph editor.</p></article>
+      </div>
+    </section>
+
+    <section class="page download" id="download" aria-labelledby="download-heading">
+      <div>
+        <p class="label">Download</p>
+        <h2 id="download-heading">Framebox<br>for Windows.</h2>
+        <p>Record locally in MP4 at 30 frames per second. Screen recordings are silent.</p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Windows x64</h3><span id="build">Stable</span></div>
+        <p>Setup installs Framebox for your Windows account. Everything you need is included.</p>
+        <a class="button" href="https://github.com/jmmoser7/video-screen-recorder-editor/releases/latest/download/Framebox-Setup.exe">Download installer <span aria-hidden="true">↓</span></a>
+        <div class="links">
+          <a href="https://github.com/jmmoser7/video-screen-recorder-editor/releases/latest/download/Framebox-Portable.zip">Portable ZIP ↗</a>
+          <a href="https://github.com/jmmoser7/video-screen-recorder-editor/releases/latest">Release notes ↗</a>
+        </div>
+        <p class="notice">These builds are unsigned. Windows may show an unknown publisher warning.</p>
+      </div>
+    </section>
+
+    <section class="page guide" id="guide" aria-labelledby="guide-title">
+      <div><p class="label">Quick guide</p><h2 id="guide-title">Your first clip.</h2><a class="link" href="https://github.com/jmmoser7/video-screen-recorder-editor#readme">Full documentation <span aria-hidden="true">↗</span></a></div>
+      <div class="instructions">
+        <details open><summary>Install or update Framebox</summary>
+          <p>Close any running copy. Run <strong>Framebox-Setup.exe</strong>, then open Framebox from the Start menu. To update, run the latest installer again.</p>
+          <p>For the portable version, right-click the ZIP and choose <strong>Extract All</strong>. Open <strong>Framebox.exe</strong> inside the extracted folder. Keep the other files with it.</p>
+        </details>
+        <details><summary>Record part of your screen</summary>
+          <p>Choose <strong>Draw frame</strong> and drag on one monitor. Press <kbd>Enter</kbd> to start. Use the pause button on the frame and press <kbd>Enter</kbd> to resume. Press <kbd>Esc</kbd> to finish and save the MP4 in your Videos folder under Framebox.</p>
+        </details>
+        <details><summary>Trim a clip or remove a pause</summary>
+          <p>Double-click a recording and drag the blue handles to trim the ends. Choose <strong>Whiteout</strong> (<kbd>W</kbd>) and drag across an interval to skip it. Press <kbd>Space</kbd> to preview, then choose <strong>Save as copy</strong> to keep the original.</p>
+        </details>
+        <details><summary>Speed up just one section</summary>
+          <p>Leave the main <strong>Speed</strong> at 1×. Select <strong>Bunch</strong> (<kbd>B</kbd>), drag across the section and right-click it. Enter a <strong>Section speed</strong> up to 60× and click <strong>Apply</strong>.</p>
+          <p>To change the entire clip, use the main <strong>Speed</strong> menu instead. The whole-clip speed multiplies any section speeds.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer class="page">
+    <a class="brand" href="./">Framebox<span>.</span></a>
+    <a href="https://github.com/jmmoser7/video-screen-recorder-editor">Source on GitHub ↗</a>
+    <a href="https://github.com/jmmoser7/video-screen-recorder-editor/issues/new">Send feedback ↗</a>
+  </footer>
+</body>
+</html>
