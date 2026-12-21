@@ -21,6 +21,7 @@ aside > :not(.saved-region-panel) { flex-shrink: 0; }
 #library.drop-active{outline:2px solid var(--select);outline-offset:-3px;background:#edf4fa}
 .card-meta strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #bunch-tool.active{color:#0f766e;border-color:#72aaa3}
+#toast{pointer-events:none}
 #bunch-dialog{padding:14px;width:376px;max-width:95vw}
 #bunch-dialog header{height:30px;padding:0;border:0;background:transparent;gap:10px}
 #bunch-dialog h2{font-size:13px;margin:0}
@@ -38,10 +39,13 @@ aside > :not(.saved-region-panel) { flex-shrink: 0; }
 .curve-handle{fill:white;stroke:#0f766e;stroke-width:2;cursor:grab;outline:none}
 .curve-handle:focus{fill:#d4e8e4;stroke-width:3}
 #bunch-graph text{fill:#878e96}
-.bunch-duration{display:flex;align-items:center;gap:6px;font-size:11px}
-.bunch-duration input{font:inherit;width:72px;border:1px solid var(--line);border-radius:3px;padding:4px;background:white;color:var(--ink)}
-#bunch-source-duration{margin-left:auto;color:var(--muted);font-size:10px}
-#bunch-dialog .bunch-help{font-size:10px;margin:10px 0;color:var(--muted)}
+#speed-dialog form>div{display:flex;gap:6px;justify-content:flex-end;margin-top:16px}
+#speed-dialog .speed-input{margin-top:12px;justify-content:space-between}
+#bunch-dialog .bunch-timing{margin-top:10px;justify-content:space-between}
+.speed-input{display:flex;align-items:center;gap:5px;font-size:11px}
+.speed-input input{font:inherit;width:80px;border:1px solid var(--line);border-radius:3px;padding:4px;background:white;color:var(--ink)}
+#bunch-speed{width:62px}
+#bunch-dialog .bunch-help{display:flex;justify-content:space-between;font-size:10px;margin:10px 0;color:var(--muted)}
 #bunch-dialog .bunch-actions{display:flex;gap:5px;margin-top:12px}
 .bunch-actions button{font-size:11px;padding:3px 8px}
 #bunch-remove{color:#a52b2b}

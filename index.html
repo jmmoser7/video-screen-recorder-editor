@@ -31,9 +31,24 @@
  <section id="editor" hidden>
   <header class="editor-header"><button id="back" class="quiet">← &nbsp; All recordings</button><span id="edit-title"></span><button id="save-copy" title="Save edits as a new recording, keeping the original">Save as copy</button><button id="save" class="primary">Save changes <kbd>Ctrl S</kbd></button></header>
   <div class="preview"><video id="player" playsinline preload="metadata"></video><button id="big-play" aria-label="Play video">▶</button></div>
-  <div class="transport"><button id="play" title="Play / pause (Space)">▶</button><span id="time">00:00.0</span><span class="slash">/</span><span id="duration">00:00.0</span><label class="speed-control">Speed <select id="speed" aria-label="Video speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select></label><span id="output-duration"></span><button id="sound" class="quiet" title="Toggle source audio">Sound on</button></div>
+  <div class="transport">
+   <button id="play" title="Play / pause (Space)">▶</button><span id="time">00:00.0</span><span class="slash">/</span><span id="duration">00:00.0</span>
+   <label class="speed-control" title="Speed for the whole video. Use Bunch to change just one section.">Speed
+    <select id="speed" aria-label="Video speed">
+     <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="0.75">0.75×</option>
+     <option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>
+     <option value="2">2×</option><option value="3">3×</option><option value="4">4×</option>
+     <option value="5">5×</option><option value="6">6×</option><option value="8">8×</option>
+     <option value="10">10×</option><option value="12">12×</option><option value="15">15×</option>
+     <option value="16">16×</option><option value="20">20×</option><option value="24">24×</option>
+     <option value="30">30×</option><option value="40">40×</option><option value="50">50×</option>
+     <option value="60">60×</option><option value="custom">Custom…</option>
+    </select>
+   </label>
+   <span id="output-duration"></span><button id="sound" class="quiet" title="Toggle source audio">Sound on</button>
+  </div>
   <div class="timeline-panel">
-   <div class="timeline-toolbar"><div class="tool-group"><button id="select-tool" class="active" title="Scrub (V)">↖ <span>Scrub</span><kbd>V</kbd></button><button id="cut-tool" title="Drag over time to remove it (W)">▱ <span>Whiteout</span><kbd>W</kbd></button><button id="bunch-tool" title="Bunch (B): highlight time, Alt-drag an edge to stretch, right-click for the curve">⇥ <span>Bunch</span><kbd>B</kbd></button></div><button id="undo" class="quiet" title="Undo (Ctrl Z)">↶ Undo</button><button id="reset" class="quiet">Reset edits</button><span class="spacer"></span><button id="zoom-out" title="Zoom out">−</button><span id="zoom-label">1×</span><button id="zoom-in" title="Zoom in">+</button><button id="fit" class="quiet" title="Normalize timeline to fill the bar">Normalize</button></div>
+   <div class="timeline-toolbar"><div class="tool-group"><button id="select-tool" class="active" title="Scrub (V)">↖ <span>Scrub</span><kbd>V</kbd></button><button id="cut-tool" title="Drag over time to remove it (W)">▱ <span>Whiteout</span><kbd>W</kbd></button><button id="bunch-tool" title="Drag to mark a section, then right-click it to set its speed or curve (B)">⇥ <span>Bunch</span><kbd>B</kbd></button></div><button id="undo" class="quiet" title="Undo (Ctrl Z)">↶ Undo</button><button id="reset" class="quiet">Reset edits</button><span class="spacer"></span><button id="zoom-out" title="Zoom out">−</button><span id="zoom-label">1×</span><button id="zoom-in" title="Zoom in">+</button><button id="fit" class="quiet" title="Normalize timeline to fill the bar">Normalize</button></div>
    <canvas id="timeline" height="172" aria-label="Video timeline: trim endpoints, whiteout sections, or bunch time with Alt-drag" tabindex="0"></canvas>
    <div class="overview"><div id="overview-window"></div></div>
    <div class="timeline-bottom"><span id="edit-summary">Drag the end handles to trim.</span><span>Right-drag / scroll to pan <b>·</b> Ctrl + scroll to zoom <b>·</b> Double-click to normalize</span></div>
@@ -44,8 +59,19 @@
 <div id="recording-menu" role="menu" aria-label="Recording actions" hidden><button id="copy-recording" role="menuitem" title="Copy the video file for pasting into another app">Copy to clipboard</button><button id="delete-recording" role="menuitem">Delete recording…</button></div>
 <dialog id="delete-dialog"><h2>Delete recording?</h2><p id="delete-name"></p><p>The video will be removed from your recordings folder and moved to the Recycle Bin.</p><div><button id="cancel-delete">Cancel</button><button id="confirm-delete">Delete recording</button></div></dialog>
 <dialog id="discard-dialog"><h2>Leave these edits?</h2><p>Your recording hasn't changed yet.</p><div><button id="keep-editing">Keep editing</button><button id="discard" class="primary">Discard edits</button></div></dialog>
+<dialog id="speed-dialog" aria-labelledby="speed-title">
+ <form method="dialog">
+  <h2 id="speed-title">Whole video speed</h2>
+  <label class="speed-input">Speed <input id="custom-speed" type="number" min="0.25" step="any" required autofocus> ×</label>
+  <div><button type="button" id="speed-cancel">Cancel</button><button class="primary">Apply</button></div>
+ </form>
+</dialog>
 <dialog id="bunch-dialog" aria-labelledby="bunch-title">
  <header><h2 id="bunch-title">Bunch · Graph mapper</h2><button id="bunch-close" class="quiet" aria-label="Close graph mapper">×</button></header>
+ <div class="bunch-timing">
+  <label class="speed-input">Section speed <input id="bunch-speed" type="number" step="any" required title="Enter a constant speed up to 60×"> ×</label>
+  <label class="speed-input">Output duration <input id="bunch-duration" type="number" step="any" required> s</label>
+ </div>
  <div class="bunch-presets"><button id="curve-linear">Linear</button><button id="curve-ease">Ease in / out</button><span id="bunch-rate"></span></div>
  <svg id="bunch-graph" viewBox="0 0 340 310" aria-label="Bézier time graph. Drag the two handles to shape easing.">
   <path class="graph-grid" d="M40 20H320V270H40Z M110 20V270 M180 20V270 M250 20V270 M40 82.5H320 M40 145H320 M40 207.5H320"/>
@@ -56,8 +82,7 @@
   <circle id="curve-handle-1" class="curve-handle" r="7" tabindex="0" role="button" aria-label="End Bézier handle, arrow keys adjust"/>
   <text x="180" y="299" text-anchor="middle">Output time →</text><text transform="translate(13 145) rotate(-90)" text-anchor="middle">Source progress →</text>
  </svg>
- <label class="bunch-duration">Output duration <input id="bunch-duration" type="number" step="0.01" required> s <span id="bunch-source-duration"></span></label>
- <p class="bunch-help">Handles snap to 1× guides. Alt-drag to release.</p>
+ <p class="bunch-help"><span id="bunch-source-duration"></span>Handles snap to 1×. Alt-drag to release.</p>
  <div class="bunch-actions"><button id="bunch-remove">Remove range</button><span class="spacer"></span><button id="bunch-cancel">Cancel</button><button id="bunch-apply" class="primary">Apply</button></div>
 </dialog>
 <script src="model.js"></script><script src="renderer.js"></script><script src="bunch-editor.js"></script>

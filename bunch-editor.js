@@ -2,6 +2,11 @@ let bunchDraft = null;
 let curveDrag = null;
 const bunchDialog = $('#bunch-dialog');
 const bunchGraph = $('#bunch-graph');
+const bunchSpeed = $('#bunch-speed');
+const bunchDuration = $('#bunch-duration');
+bunchSpeed.min = String(1 / MAX_BUNCH_STRETCH);
+bunchSpeed.max = String(MAX_SPEED);
+const displaySeconds = seconds => String(Number(seconds.toFixed(seconds < 1 ? 6 : 4)));
 const graphPoint = (x, y) => [40 + x * 280, 270 - y * 250];
 
 function drawBunchGraph() {
@@ -22,8 +27,8 @@ function drawBunchGraph() {
   }
   $('#curve-linear').setAttribute('aria-pressed', !bunchDraft.autoEase && curve.every((value, i) => Math.abs(value - LINEAR_CURVE[i]) < .001));
   $('#curve-ease').setAttribute('aria-pressed', !!bunchDraft.autoEase);
-  const duration = Number($('#bunch-duration').value);
-  $('#bunch-rate').textContent = duration > 0 ? `${((bunchDraft.end - bunchDraft.start) / duration).toFixed(2)}× average` : '';
+  const rate = (bunchDraft.end - bunchDraft.start) / bunchDraft.duration * edit.speed;
+  $('#bunch-rate').textContent = `${Number(rate.toFixed(3))}× average${edit.speed === 1 ? '' : ' overall'}`;
 }
 
 function openBunchMapper(index) {
@@ -31,14 +36,14 @@ function openBunchMapper(index) {
   player.pause();
   bunchDraft = {...structuredClone(edit.bunches[index]), index};
   const span = bunchDraft.end - bunchDraft.start;
-  const input = $('#bunch-duration');
-  input.min = String(span / 16);
-  input.max = String(span * 16);
-  input.step = 'any';
-  input.value = String(clamp(Number(bunchDraft.duration.toFixed(6)), span / 16, span * 16));
+  bunchDuration.min = displaySeconds(span / MAX_SPEED);
+  bunchDuration.max = displaySeconds(span * MAX_BUNCH_STRETCH);
+  bunchDuration.value = displaySeconds(bunchDraft.duration);
+  bunchSpeed.value = String(Number((span / bunchDraft.duration).toFixed(4)));
   $('#bunch-source-duration').textContent = `${span.toFixed(2)} s source`;
   drawBunchGraph();
   bunchDialog.showModal();
+  bunchSpeed.select();
 }
 
 function moveCurveHandle(index, x, y, release = false) {
@@ -81,20 +86,39 @@ for (let i = 0; i < 2; i++) {
     moveCurveHandle(i, x, y, event.altKey);
   });
 }
-$('#curve-linear').onclick = () => { bunchDraft.curve = [...LINEAR_CURVE]; bunchDraft.autoEase = false; bunchDraft.snap = [false, false]; drawBunchGraph(); };
+function setLinearSpeed() {
+  bunchDraft.curve = [...LINEAR_CURVE];
+  bunchDraft.autoEase = false;
+  bunchDraft.snap = [false, false];
+  drawBunchGraph();
+}
+$('#curve-linear').onclick = setLinearSpeed;
 $('#curve-ease').onclick = () => { bunchDraft.autoEase = true; bunchDraft.snap = [true, true]; window.FrameboxMath.refreshBunchCurve(bunchDraft, edit.speed); drawBunchGraph(); };
-$('#bunch-duration').oninput = () => {
-  const duration = Number($('#bunch-duration').value);
-  if (duration > 0) { bunchDraft.duration = duration; window.FrameboxMath.refreshBunchCurve(bunchDraft, edit.speed); }
+bunchSpeed.oninput = () => {
+  if (!bunchSpeed.validity.valid) return;
+  bunchDraft.duration = (bunchDraft.end - bunchDraft.start) / bunchSpeed.valueAsNumber;
+  bunchDuration.value = displaySeconds(bunchDraft.duration);
+  setLinearSpeed();
+};
+bunchDuration.oninput = () => {
+  if (!bunchDuration.validity.valid) return;
+  const span = bunchDraft.end - bunchDraft.start;
+  bunchDraft.duration = clamp(bunchDuration.valueAsNumber, span / MAX_SPEED, span * MAX_BUNCH_STRETCH);
+  bunchSpeed.value = String(Number((span / bunchDraft.duration).toFixed(4)));
+  window.FrameboxMath.refreshBunchCurve(bunchDraft, edit.speed);
   drawBunchGraph();
 };
 $('#bunch-close').onclick = $('#bunch-cancel').onclick = () => bunchDialog.close();
 bunchDialog.addEventListener('close', () => { bunchDraft = null; curveDrag = null; });
+bunchDialog.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && event.target.matches('input')) $('#bunch-apply').click();
+});
 $('#bunch-apply').onclick = () => {
-  if (!bunchDraft || !$('#bunch-duration').reportValidity()) return;
+  if (!bunchDraft || !bunchSpeed.reportValidity() || !bunchDuration.reportValidity()) return;
   snapshot();
   const {index, ...updated} = bunchDraft;
-  edit.bunches[index] = {...updated, duration: Number($('#bunch-duration').value), curve: [...bunchDraft.curve]};
+  // Keep the exact source span / speed even when the display rounds it.
+  edit.bunches[index] = updated;
   bunchDialog.close();
   updateEdit();
 };

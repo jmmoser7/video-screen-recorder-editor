@@ -6,7 +6,7 @@ const os = require('node:os');
 const assert = require('node:assert/strict');
 const ffmpeg = require('ffmpeg-static');
 const ffprobe = require('ffprobe-static').path;
-const {curveValue, EASE_CURVE, LINEAR_CURVE, editedDuration} = require('../model');
+const {curveValue, realtimeCurve, LINEAR_CURVE, editedDuration} = require('../model');
 
 async function main() {
   const library = await fs.mkdtemp(path.join(os.tmpdir(), 'framebox-bunch-'));
@@ -24,6 +24,7 @@ async function main() {
     const errors = []; page.on('pageerror', error => errors.push(error.message));
     await page.locator('.card-media').dblclick();
     await page.waitForFunction(() => player.readyState >= 2);
+    await page.evaluate(() => { player.muted = true; });
     await page.locator('#bunch-tool').click();
     const box = await page.locator('#timeline').boundingBox();
     const point = time => page.evaluate(time => ({x: canvas.getBoundingClientRect().left + metrics().x(time), y: canvas.getBoundingClientRect().top + 145}), time);
@@ -75,6 +76,8 @@ async function main() {
     await page.locator('#undo').click();
     await page.locator('#zoom-in').click();
     a = await point(2);
+    const beforeMapper = await page.evaluate(() => edit.bunches[0]);
+    const eased = realtimeCurve(beforeMapper.end - beforeMapper.start, beforeMapper.duration);
     const beforePan = await page.evaluate(() => edit.lo);
     await page.mouse.move(a.x, a.y); await page.mouse.down({button: 'right'});
     await page.mouse.move(a.x - 40, a.y, {steps: 6}); await page.mouse.up({button: 'right'});
@@ -106,15 +109,16 @@ async function main() {
     await page.mouse.move(handle.x + 20, handle.y - 15, {steps: 8}); await page.mouse.up();
     assert.ok(await page.evaluate(() => bunchDraft.curve[1] > 0));
     await page.locator('#bunch-cancel').click();
-    assert.ok(await page.evaluate(() => edit.bunches[0].curve[1] > .3));
+    assert.deepEqual(await page.evaluate(() => edit.bunches[0]), beforeMapper);
     await page.mouse.click(a.x, a.y, {button: 'right'});
-    await page.locator('#curve-ease').click();
+    await page.locator('#curve-linear').click();
     await page.screenshot({path: path.join(root, 'artifacts', 'bunch-graph.png')});
     await page.locator('#bunch-apply').click();
-    assert.deepEqual(await page.evaluate(() => edit.bunches[0].curve), EASE_CURVE);
+    assert.deepEqual(await page.evaluate(() => edit.bunches[0].curve), LINEAR_CURVE);
     await page.locator('#undo').click();
-    assert.ok(await page.evaluate(() => edit.bunches[0].curve[1] > .3));
+    assert.deepEqual(await page.evaluate(() => edit.bunches[0]), beforeMapper);
     await page.mouse.click(a.x, a.y, {button: 'right'}); await page.locator('#curve-ease').click(); await page.locator('#bunch-apply').click();
+    assert.deepEqual(await page.evaluate(() => edit.bunches[0].curve), eased);
     console.log('PASS: graph handles, presets, cancel and undo');
 
     await page.evaluate(() => seek(1));
@@ -131,7 +135,7 @@ async function main() {
     assert.deepEqual(await fs.readFile(file), original);
     for (const fraction of [.25, .5, .75]) {
       const pixel = execFileSync(ffmpeg, ['-v', 'error', '-ss', String(1 + fraction), '-i', output, '-frames:v', '1', '-vf', 'scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1'], {windowsHide: true});
-      const source = 1 + 2 * curveValue(fraction, EASE_CURVE);
+      const source = 1 + 2 * curveValue(fraction, eased);
       assert.ok(Math.abs(pixel[0] - source * 60) < 8, `Retimed content mismatch at ${fraction}: ${pixel[0]} vs ${source * 60}`);
     }
     const audio = execFileSync(ffmpeg, ['-v', 'error', '-ss', '2.8', '-i', output, '-t', '0.15', '-vn', '-f', 'f32le', '-ar', '24000', '-ac', '1', 'pipe:1'], {windowsHide: true});

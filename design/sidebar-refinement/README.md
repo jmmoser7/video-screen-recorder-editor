@@ -1,6 +1,6 @@
 # Approved sidebar refinement
 
-The user approved the [generated reference](approved-reference.png) with “cool make it like that”. The [frozen measurements and implementation mapping](metrics.json) record the reference coordinates, CSS targets and adaptations.
+The [design reference](approved-reference.png) and [measurements](metrics.json) document the reference coordinates, CSS targets and adaptations.
 
 The production sidebar uses one compact aspect-ratio row and places each monitor preview beside its identifying text. The saved-region list takes the available height between the capture controls and folder action. Hover supplies the reference's blue row tint. Actual saved regions supply the content.
 

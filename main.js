@@ -4,7 +4,7 @@ const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {spawn}=require('node:child_process');
 const {createHash,randomUUID}=require('node:crypto');
-const {retained,validateBunches,editedDuration,retimePlan}=require('./model');
+const {MAX_SPEED,MIN_OUTPUT_DURATION,validateBunches,retimePlan}=require('./model');
 const {retimeFilters}=require('./retime-filters');
 const {RegionStore}=require('./region-store');
 const ffmpeg=require('ffmpeg-static');
@@ -298,27 +298,19 @@ async function saveEdit(edit) {
   try {
     const source=clipPath(edit.id),info=await probe(source);
     const speed=edit.speed===undefined?1:edit.speed;
-    if(!Number.isFinite(speed)||speed<.25||speed>4)throw new Error('Video speed must be between 0.25× and 4×.');
+    if(!Number.isFinite(speed)||speed<.25||speed>MAX_SPEED)throw new Error(`Video speed must be between 0.25× and ${MAX_SPEED}×.`);
     if(!Number.isFinite(edit.start)||!Number.isFinite(edit.end)||edit.start<0||edit.end>info.duration+.05||edit.start>=edit.end||!Array.isArray(edit.cuts)||edit.cuts.some(c=>!Array.isArray(c)||c.length!==2||c.some(v=>!Number.isFinite(v)))) throw new Error('Invalid edit range.');
-    const segments=retained(edit.start,Math.min(info.duration,edit.end),edit.cuts);
     const bunches=validateBunches(edit.bunches,info.duration);
-    const duration=editedDuration(edit.start,Math.min(info.duration,edit.end),edit.cuts,bunches,speed);
-    if(!segments.length||duration<.1) throw new Error('Keep at least 0.1 seconds of video.');
+    const plan=retimePlan(edit.start,Math.min(info.duration,edit.end),edit.cuts,bunches,speed);
+    const duration=plan.reduce((sum,range)=>sum+range.duration,0);
+    if(duration<MIN_OUTPUT_DURATION-1e-8) throw new Error('Keep at least one frame of video at the selected speed.');
     const copy=edit.copy===true;
     const outputId=copy?'Clip-'+new Date().toISOString().slice(0,23).replace(/[:.]/g,'-')+'.mp4':edit.id;
     const output=clipPath(outputId);
     temp=output+'.saving.mp4';
-    const tempo=speed<.5?`atempo=0.5,atempo=${speed/.5}`:speed>2?`atempo=2,atempo=${speed/2}`:`atempo=${speed}`;
-    const filters=segments.flatMap(([a,b],i)=>[
-      `[0:v]trim=start=${a}:end=${b},setpts=(PTS-STARTPTS)/${speed}[v${i}]`,
-      ...(info.audio?[`[0:a]atrim=start=${a}:end=${b},asetpts=PTS-STARTPTS,${tempo}[a${i}]`]:[])
-    ]);
-    filters.push(segments.map((_,i)=>`[v${i}]${info.audio?`[a${i}]`:''}`).join('')+`concat=n=${segments.length}:v=1:a=${info.audio?1:0}[v]${info.audio?'[a]':''}`);
-    if(bunches.length){
-      filterScript=temp+'.filters';
-      await fs.writeFile(filterScript,retimeFilters(retimePlan(edit.start,Math.min(info.duration,edit.end),edit.cuts,bunches,speed),info.audio));
-    }
-    const args=['-y','-hide_banner','-loglevel','error','-i',source,...(filterScript?['-filter_complex_script',filterScript]:['-filter_complex',filters.join(';')]),'-map','[v]',...(info.audio?['-map','[a]','-c:a','aac']:[]),'-c:v','libx264','-preset','fast','-crf','18','-g','30','-pix_fmt','yuv420p','-movflags','+faststart',...(filterScript?['-t',String(duration)]:[]),temp];
+    filterScript=temp+'.filters';
+    await fs.writeFile(filterScript,retimeFilters(plan,info.audio,bunches,speed));
+    const args=['-y','-hide_banner','-loglevel','error','-i',source,'-filter_complex_script',filterScript,'-map','[v]',...(info.audio?['-map','[a]','-c:a','aac']:[]),'-c:v','libx264','-preset','fast','-crf','18','-g','30','-pix_fmt','yuv420p','-movflags','+faststart','-t',String(duration),temp];
     await run(ffmpeg,args); await probe(temp);
     if(copy){
       // Exclusive creation prevents an existing clip ever being replaced.

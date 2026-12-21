@@ -1,16 +1,18 @@
 {
   "name": "framebox",
   "version": "1.0.0",
-  "description": "A small Windows area recorder and video trimmer",
+  "description": "A Windows screen recorder and video editor for trimming and retiming clips",
   "main": "main.js",
   "author": "Jeffery",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/model.test.js test/bunch.test.js",
+    "test": "node --test test/model.test.js test/bunch.test.js test/regions.test.js",
     "test:app": "node test/app.cjs",
     "test:bunch": "node test/bunch.cjs",
-    "package": "electron-packager . Framebox --platform=win32 --arch=x64 --icon=framebox.ico --out=dist --no-asar --no-tmpdir --overwrite --ignore=^/test --ignore=^/dist --ignore=^/artifacts"
+    "test:speed": "node test/fast-speed.cjs",
+    "package": "node tools/package.mjs",
+    "portable": "tar.exe -a -cf dist/Framebox-Portable.zip -C dist Framebox-win32-x64"
   },
   "dependencies": {
     "ffmpeg-static": "^5.3.0",

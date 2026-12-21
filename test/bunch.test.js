@@ -1,6 +1,29 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {LINEAR_CURVE, EASE_CURVE, curveValue, bunchTime, bunchSource, editedDuration, retimePlan, validateBunches} = require('../model');
+const {LINEAR_CURVE, EASE_CURVE, curveValue, bunchTime, bunchSource, editedDuration, previewMap, retimePlan, validateBunches} = require('../model');
+
+test('a minute at 60x becomes one second, with both adjacent sections left at 1x', () => {
+  const fast = {start: 5, end: 65, duration: 1, curve: LINEAR_CURVE};
+  const bunches = validateBunches([fast], 70);
+  assert.equal(editedDuration(0, 70, [], bunches), 11);
+  assert.deepEqual(retimePlan(0, 70, [], bunches)[0].knots, [
+    {source: 0, output: 0}, {source: 5, output: 5}, {source: 65, output: 6}, {source: 70, output: 11}
+  ]);
+  const preview = previewMap(0, 70, [], bunches, 1);
+  for (const [seconds, source] of [[4, 4], [5.5, 35], [6, 65], [10, 69]]) {
+    assert.equal(bunchSource(preview(seconds), bunches), source);
+  }
+  assert.equal(preview(11), null);
+  assert.throws(() => validateBunches([{...fast, duration: 60 / 61}], 70), /duration/);
+});
+
+test('60x preview crosses multiple cuts in one tick without losing elapsed time', () => {
+  const cuts = [[2.2, 3], [3.2, 5]];
+  const preview = previewMap(2, 12, cuts, [], 60);
+  assert.ok(Math.abs(preview(1 / 60) - 5.6) < 1e-8);
+  assert.equal(preview(.13), null);
+  assert.ok(Math.abs(editedDuration(2, 12, cuts, [], 60) - 7.4 / 60) < 1e-8);
+});
 
 test('bunch time mapping is invertible for linear, eased and custom curves', () => {
   for (const curve of [LINEAR_CURVE, EASE_CURVE, [.15, .05, .8, .85], [.85, .9, .15, .1]]) {

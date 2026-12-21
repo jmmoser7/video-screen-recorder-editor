@@ -1,9 +1,12 @@
 const $=s=>document.querySelector(s), api=window.framebox;
-const {clamp,retained,cutsNormalized,viewZoom,LINEAR_CURVE,curveValue,bunchTime,bunchSource,editedDuration}=window.FrameboxMath;
+const {MAX_SPEED,MAX_BUNCH_STRETCH,MIN_OUTPUT_DURATION,clamp,retained,cutsNormalized,viewZoom,LINEAR_CURVE,bunchTime,bunchSource,editedDuration,previewMap}=window.FrameboxMath;
 let items=[],ratio=0,region=null,recording=false,started=0,timer=null,edit=null,saving=false,history=[],tool='scrub',gesture=null,thumbs=[],thumbToken=0;
 let savedRegions = [];
 let displayLayout = [];
 const player=$('#player'), canvas=$('#timeline'), ctx=canvas.getContext('2d');
+const speedMenu=$('#speed'), customSpeed=$('#custom-speed'), speedDialog=$('#speed-dialog');
+customSpeed.max=String(MAX_SPEED);
+const MAX_NATIVE_RATE=16;
 const clock=t=>{t=Math.max(0,t||0);return `${String(Math.floor(t/60)).padStart(2,'0')}:${(t%60).toFixed(1).padStart(4,'0')}`;};
 let toastTimer;
 let menuItem=null,pendingDelete=null,deleting=false;
@@ -226,14 +229,16 @@ function undo(){if(!edit||saving||!history.length)return;Object.assign(edit,hist
 function updateEdit(){
   if(!edit)return;
   const length=editedDuration(edit.start,edit.end,edit.cuts,edit.bunches,edit.speed);
-  $('#speed').value=String(edit.speed);$('#speed').disabled=saving;
-  player.playbackRate=edit.speed;
-  playbackAnchor=null;
-  $('#output-duration').textContent=`${clock(length)} after edits`;
+  const tooShort=length<MIN_OUTPUT_DURATION-1e-8;
+  showSpeed();
+  player.playbackRate=Math.min(edit.speed,MAX_NATIVE_RATE);
+  syncPreview();
+  const outputTime=length<.1?`${Math.round(length*1000)} ms`:clock(length);
+  $('#output-duration').textContent=tooShort?'Keep at least one frame':`${outputTime} after edits`;
   const count=cutsNormalized(edit.cuts,edit.start,edit.end).length;
-  $('#edit-summary').textContent=tool==='bunch'?'Drag to mark · Alt-drag edge to stretch · Right-click for curve':count?`${count} section${count===1?'':'s'} removed · Drag handles to trim`:'Drag the end handles to trim.';
-  $('#save').disabled=saving||!dirty()||length<.1;
-  $('#save-copy').disabled=saving||length<.1;
+  $('#edit-summary').textContent=tool==='bunch'?'Drag to mark · Right-click for speed or curve · Alt-drag edge to stretch':count?`${count} section${count===1?'':'s'} removed · Drag handles to trim`:'Drag the end handles to trim.';
+  $('#save').disabled=saving||!dirty()||tooShort;
+  $('#save-copy').disabled=saving||tooShort;
   $('#undo').disabled=!history.length||saving;$('#reset').disabled=!dirty()||saving;
   $('#zoom-label').textContent=`${(edit.item.duration/(edit.hi-edit.lo)).toFixed(1).replace('.0','')}×`;
   const bounds=timelineBounds();
@@ -252,7 +257,7 @@ async function openEditor(item){
   makeThumbnails(item);
 }
 function leaveEditor(){
-  $('#bunch-dialog').close();gesture=null;
+  $('#bunch-dialog').close();speedDialog.close();gesture=null;
   player.pause();player.removeAttribute('src');player.load();edit=null;thumbToken++;thumbs=[];
   $('#editor').hidden=true;$('#library').hidden=false;$('#draw').disabled=false;$('#record').disabled=!region;
   renderLibrary();
@@ -280,33 +285,67 @@ async function makeThumbnails(item){
 function setTool(value){tool=value;$('#select-tool').classList.toggle('active',value==='scrub');$('#cut-tool').classList.toggle('active',value==='cut');$('#bunch-tool').classList.toggle('active',value==='bunch');canvas.style.cursor=value==='cut'||value==='bunch'?'cell':'crosshair';updateEdit();}
 $('#select-tool').onclick=()=>setTool('scrub');$('#cut-tool').onclick=()=>setTool('cut');$('#bunch-tool').onclick=()=>setTool('bunch');$('#undo').onclick=undo;
 $('#reset').onclick=()=>{if(saving)return;snapshot();edit.start=0;edit.end=edit.item.duration;edit.cuts=[];edit.bunches=[];edit.speed=1;edit.offset=0;updateEdit();};
-$('#speed').onchange=()=>{if(!edit||saving)return;snapshot();edit.speed=Number($('#speed').value);for(const bunch of edit.bunches)window.FrameboxMath.refreshBunchCurve(bunch,edit.speed);updateEdit();};
-function seek(t){if(edit){player.currentTime=clamp(t,0,edit.item.duration);playbackAnchor=null;}}
+function showSpeed(){
+  speedMenu.disabled=saving;
+  const value=String(edit.speed);
+  const previous=speedMenu.querySelector('[data-custom]');
+  if(previous && previous.value!==value)previous.remove();
+  speedMenu.value=value;
+  if(!speedMenu.value){
+    const option=new Option(`${value}×`,value);
+    option.dataset.custom='';
+    speedMenu.add(option,speedMenu.lastElementChild);
+    speedMenu.value=value;
+  }
+}
+function setSpeed(speed){
+  if(!edit||saving||edit.speed===speed)return;
+  snapshot();
+  edit.speed=speed;
+  for(const bunch of edit.bunches)window.FrameboxMath.refreshBunchCurve(bunch,speed);
+  updateEdit();
+}
+speedMenu.onchange=()=>{
+  if(!edit||saving)return;
+  if(speedMenu.value!=='custom')return setSpeed(Number(speedMenu.value));
+  speedMenu.value=String(edit.speed);
+  player.pause();
+  customSpeed.value=String(edit.speed);
+  speedDialog.showModal();
+  customSpeed.select();
+};
+$('#speed-cancel').onclick=()=>speedDialog.close();
+speedDialog.querySelector('form').onsubmit=()=>setSpeed(customSpeed.valueAsNumber);
+function seek(t){if(edit){player.currentTime=clamp(t,0,edit.item.duration);syncPreview();}}
 function togglePlay(){if(!edit||saving)return;if(player.paused){const segments=retained(edit.start,edit.end,edit.cuts);if(!segments.length)return;const valid=segments.find(([a,b])=>player.currentTime>=a&&player.currentTime<b-.025);if(!valid)seek((segments.find(([a])=>a>player.currentTime)||segments[0])[0]);player.play().catch(e=>toast(e.message));}else player.pause();}
 $('#play').onclick=togglePlay;$('#big-play').onclick=togglePlay;player.onclick=togglePlay;
 function showPlayback(){const paused=player.paused;$('#play').textContent=paused?'▶':'Ⅱ';$('#big-play').hidden=!paused;}
-let playbackAnchor=null,playbackFrame=0;
-function previewBunches(now){
-  if(!edit||player.paused||!edit.bunches.length)return;
-  if(!playbackAnchor)playbackAnchor={clock:now,time:bunchTime(player.currentTime,edit.bunches)};
-  let mapped=playbackAnchor.time+(now-playbackAnchor.clock)/1000*edit.speed;
-  let source=bunchSource(mapped,edit.bunches);
-  const segments=retained(edit.start,edit.end,edit.cuts);
-  if(!segments.some(([a,b])=>source>=a&&source<b)){
-    const next=segments.find(([a])=>a>source);
-    if(!next){player.pause();seek(edit.end);return;}
-    source=next[0];mapped=bunchTime(source,edit.bunches);playbackAnchor={clock:now,time:mapped};
+let playbackFrame=0;
+function syncPreview(){
+  cancelAnimationFrame(playbackFrame);
+  if(!edit||player.paused)return;
+  const {start,end,cuts,bunches,speed}=edit;
+  if(!bunches.length&&!cuts.length&&speed===1&&start===0&&end===edit.item.duration)return;
+  const mappedTime=previewMap(Math.max(start,player.currentTime),end,cuts,bunches,speed);
+  const startedAt=performance.now();
+  function tick(now){
+    if(!edit||player.paused)return;
+    const mapped=mappedTime(Math.max(0,now-startedAt)/1000);
+    if(mapped===null){player.pause();seek(end);return;}
+    const source=bunchSource(mapped,bunches);
+    // Chromium only accepts rates through 16×. Let it decode between seeks
+    // and skip to the current source frame when playback falls behind.
+    const rate=bunches.length?(bunchSource(mapped+.002,bunches)-bunchSource(mapped-.002,bunches))/.004*speed:speed;
+    player.playbackRate=clamp(rate,.0625,MAX_NATIVE_RATE);
+    if(!player.seeking&&Math.abs(player.currentTime-source)>.06)player.currentTime=source;
+    playbackFrame=requestAnimationFrame(tick);
   }
-  const rate=(bunchSource(mapped+.002,edit.bunches)-bunchSource(mapped-.002,edit.bunches))/.004*edit.speed;
-  player.playbackRate=clamp(rate,.0625,16);
-  if(Math.abs(player.currentTime-source)>.06)player.currentTime=source;
-  playbackFrame=requestAnimationFrame(previewBunches);
+  playbackFrame=requestAnimationFrame(tick);
 }
-player.addEventListener('play',()=>{showPlayback();playbackAnchor=null;cancelAnimationFrame(playbackFrame);playbackFrame=requestAnimationFrame(previewBunches);});
-player.addEventListener('pause',()=>{showPlayback();cancelAnimationFrame(playbackFrame);playbackAnchor=null;});
+player.addEventListener('play',()=>{showPlayback();syncPreview();});
+player.addEventListener('pause',()=>{showPlayback();cancelAnimationFrame(playbackFrame);});
 player.addEventListener('timeupdate',()=>{
   if(!edit)return;
-  if(!player.paused&&!edit.bunches.length){const segments=retained(edit.start,edit.end,edit.cuts);const current=player.currentTime;if(!segments.some(([a,b])=>current>=a-.02&&current<b-.025)){const next=segments.find(([a])=>a>current);if(next)seek(next[0]);else{player.pause();seek(edit.end);}}}
   $('#time').textContent=clock(player.currentTime);drawTimeline();
 });
 player.addEventListener('loadedmetadata',()=>{showPlayback();$('#time').textContent=clock(0);drawTimeline();});
@@ -327,18 +366,27 @@ function changeBunch(index,changes,edge){
 }
 function timeAt(clientX){const r=canvas.getBoundingClientRect(),m=metrics();return clamp(bunchSource(m.lo+(clientX-r.left-14)/(r.width-28)*(m.hi-m.lo)-m.offset,edit.bunches),0,edit.item.duration);}
 function bunchAt(e){
-  const y=e.clientY-canvas.getBoundingClientRect().top;
+  const rect=canvas.getBoundingClientRect(),y=e.clientY-rect.top,px=e.clientX-rect.left;
   if(y<36||y>156)return -1;
-  const t=timeAt(e.clientX);return edit.bunches.findIndex(b=>t>=b.start&&t<=b.end);
+  // Compressed sections can be narrower than a pixel. Include their handles.
+  const {x}=metrics();
+  let closest=-1,distance=5;
+  edit.bunches.forEach((b,i)=>{
+    const d=Math.max(x(b.start)-px,px-x(b.end),0);
+    if(d<distance){closest=i;distance=d;}
+  });
+  return closest;
 }
 function endpointAt(e){
   const rect=canvas.getBoundingClientRect(),px=e.clientX-rect.left,py=e.clientY-rect.top,{x}=metrics();
   if(py<36||py>156)return null;
   if(e.altKey||py>=132){
+    let closest=null,distance=10;
     for(const [index,bunch] of edit.bunches.entries())for(const [edge,t] of [[0,bunch.start],[1,bunch.end]]){
-      if(Math.abs(px-x(t))<10)return {kind:e.altKey?'bunch-duration':'bunch-edge',index,edge};
+      const d=Math.abs(px-x(t));
+      if(d<distance){closest={kind:e.altKey?'bunch-duration':'bunch-edge',index,edge};distance=d;}
     }
-    if(py>=132)return null;
+    if(closest||py>=132)return closest;
   }
   if(py<=112&&Math.abs(px-x(edit.start))<10)return {kind:'start'};
   if(py<=112&&Math.abs(px-x(edit.end))<10)return {kind:'end'};
@@ -352,7 +400,8 @@ function hoverTimeline(e){
   if(!edit||saving)return;
   const hit=endpointAt(e);
   canvas.style.cursor=hit?'ew-resize':tool==='cut'?'cell':'crosshair';
-  canvas.title=hit?.kind?.startsWith('bunch')?'Alt-drag to stretch time · Drag to change source range · Right-click for curve':hit?.kind==='cut-edge'?`Edit existing whiteout ${hit.edge===0?'start':'end'}`:hit?`Edit crop ${hit.kind}`:tool==='bunch'?'Drag to add a bunch range · Right-click a range for its curve':tool==='cut'?'Drag to add a new whiteout':'Drag to scrub';
+  const bunch=edit.bunches[bunchAt(e)];
+  canvas.title=bunch?`${Number(((bunch.end-bunch.start)/bunch.duration).toFixed(2))}× · Right-click for speed or curve · Alt-drag edge to stretch`:hit?.kind==='cut-edge'?`Edit existing whiteout ${hit.edge===0?'start':'end'}`:hit?`Edit crop ${hit.kind}`:tool==='bunch'?'Drag to mark a section · Right-click to set its speed':tool==='cut'?'Drag to add a new whiteout':'Drag to scrub';
 }
 function drawTimeline(){
   if(!edit)return;const {width,pad,usable,x,lo,hi,offset}=metrics();if(width<1)return;
@@ -443,8 +492,8 @@ canvas.addEventListener('pointermove',e=>{
   if(gesture.kind==='bunch-edge')t=clamp(bunchSource(gesture.mappedLo+(e.clientX-canvas.getBoundingClientRect().left-14)/(canvas.clientWidth-28)*(gesture.mappedHi-gesture.mappedLo)-gesture.offset,gesture.originalBunches),0,edit.item.duration);
   gesture.current=t;
   if(gesture.kind==='pan'){const span=gesture.hi-gesture.lo,bounds=timelineBounds();edit.lo=clamp(gesture.lo-(e.clientX-gesture.x)/(canvas.clientWidth-28)*span,bounds.lo,bounds.hi-span);edit.hi=edit.lo+span;}
-  if(gesture.kind==='start'){edit.start=Math.min(t,edit.end-.1);seek(edit.start);}
-  if(gesture.kind==='end'){edit.end=Math.max(t,edit.start+.1);seek(edit.end);}
+  if(gesture.kind==='start'){edit.start=Math.min(t,Math.max(0,edit.end-.1));seek(edit.start);}
+  if(gesture.kind==='end'){edit.end=Math.max(t,Math.min(edit.item.duration,edit.start+.1));seek(edit.end);}
   if(gesture.kind==='cut-edge'){
     const {index,edge}=gesture,c=edit.cuts[index];
     const minimum=Math.min(.03,c[1]-c[0]);
@@ -453,7 +502,7 @@ canvas.addEventListener('pointermove',e=>{
   }
   if(gesture.kind==='bunch-duration'){
     const bunch=edit.bunches[gesture.index],delta=(e.clientX-gesture.x)/(canvas.clientWidth-28)*(gesture.mappedHi-gesture.mappedLo);
-    changeBunch(gesture.index,{duration:clamp(gesture.duration+(gesture.edge===0?-delta:delta),(bunch.end-bunch.start)/16,(bunch.end-bunch.start)*16)},gesture.edge);
+    changeBunch(gesture.index,{duration:clamp(gesture.duration+(gesture.edge===0?-delta:delta),(bunch.end-bunch.start)/MAX_SPEED,(bunch.end-bunch.start)*MAX_BUNCH_STRETCH)},gesture.edge);
   }
   if(gesture.kind==='bunch-edge'){
     const bunch=edit.bunches[gesture.index],factor=bunch.duration/(bunch.end-bunch.start);
@@ -489,7 +538,7 @@ async function saveChanges(copy=false){
 $('#save').onclick=safe(()=>saveChanges());$('#save-copy').onclick=safe(()=>saveChanges(true));
 addEventListener('keydown',e=>{
   if(!$('#recording-menu').hidden&&e.key==='Escape'){e.preventDefault();closeRecordingMenu();return;}
-  if($('#discard-dialog').open||$('#delete-dialog').open||$('#bunch-dialog').open)return;
+  if($('#discard-dialog').open||$('#delete-dialog').open||$('#bunch-dialog').open||speedDialog.open)return;
   const command=e.ctrlKey||e.metaKey;
   if(e.target.matches('select,input,textarea')&&!command)return;
   if(!edit&&region&&e.key==='Enter'){e.preventDefault();if(!e.repeat)safe(()=>api.startCapture())();return;}
